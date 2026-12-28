@@ -1,47 +1,36 @@
-const CACHE_NAME = "notes-app-v1";
-const PRECACHE_URLS = ["/", "/manifest.json"];
+const CACHE_NAME = 'notes-app-v1';
+const PRECACHE_URLS = ['/', '/manifest.json'];
 
-self.addEventListener("install", (event) => {
+self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(PRECACHE_URLS)),
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(PRECACHE_URLS))
   );
   self.skipWaiting();
 });
 
-self.addEventListener("activate", (event) => {
+self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches
-      .keys()
-      .then((keys) =>
-        Promise.all(
-          keys
-            .filter((key) => key !== CACHE_NAME)
-            .map((key) => caches.delete(key)),
-        ),
-      ),
+    caches.keys().then((keys) =>
+      Promise.all(
+        keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
+      )
+    )
   );
   self.clients.claim();
 });
 
-self.addEventListener("fetch", (event) => {
-  // فقط درخواست‌های GET و از نوع http/https را مدیریت کن
-  if (event.request.method !== "GET") return;
-  if (!event.request.url.startsWith("http")) return;
+self.addEventListener('fetch', (event) => {
+  if (event.request.method !== 'GET') return;
 
   event.respondWith(
     fetch(event.request)
       .then((response) => {
-        if (!response || response.status !== 200 || response.type !== "basic") {
-          return response;
-        }
-
         const clone = response.clone();
         caches.open(CACHE_NAME).then((cache) => {
           cache.put(event.request, clone);
         });
-
         return response;
       })
-      .catch(() => caches.match(event.request)),
+      .catch(() => caches.match(event.request))
   );
 });
